@@ -21,6 +21,7 @@ compta-helper-mcp = "compta_helper_mcp.cli:main"
 [dependency-groups]
 dev = [
   "pytest>=8.3,<10",
+  "pytest-asyncio>=0.24",
   "ruff>=0.8,<1",
 ]
 
@@ -29,6 +30,7 @@ packages = ["src/compta_helper_mcp"]
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers -p no:cacheprovider"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 markers = [
   "local_pdf: utilise des PDF clients présents seulement en local",

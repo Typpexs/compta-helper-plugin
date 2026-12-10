@@ -2,7 +2,7 @@ import importlib
 import pkgutil
 import sys
 
-import compta_helper_mcp.backend as backend
+from compta_helper_mcp import backend
 
 
 def test_tous_les_modules_copies_s_importent():

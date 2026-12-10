@@ -107,7 +107,7 @@ def test_lcr_lue_ecart_et_total_absent():
     sans = LcrLue(remises=[RemiseLue(date_reglement="01/12/2026", total=None, effets=effets)])
     assert pieces_lcr(sans, Comptes(), PDF, False).statut == "exclu"
     force = pieces_lcr(sans, Comptes(), PDF, True)
-    assert force.statut == "force" and force.pieces[0][-1].credit == Decimal("10")
+    assert force.statut == "force" and force.pieces[0][-1].credit == Decimal(10)
 
 
 def test_pages_en_images(tmp_path):

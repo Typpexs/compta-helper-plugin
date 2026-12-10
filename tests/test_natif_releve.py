@@ -64,7 +64,7 @@ def test_releve_vers_pieces_avec_les_comptes_du_lot(monkeypatch):
     assert r.controle == "totaux contrôlés"
     assert [[(l.compte, l.debit, l.credit) for l in p] for p in r.pieces] == [
         [("512100", 0, Decimal("10.50")), ("471100", Decimal("10.50"), 0)],
-        [("512100", Decimal("25"), 0), ("471100", 0, Decimal("25"))],
+        [("512100", Decimal(25), 0), ("471100", 0, Decimal(25))],
     ]
     assert r.pieces[0][0].libelle == "OP 1" and r.pieces[0][0].date == date(2026, 12, 1)
 

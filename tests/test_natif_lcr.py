@@ -36,7 +36,7 @@ def _document(entries, vide=False):
     return ParsedLcrDocument(
         document_id=uuid4(), parser_key="credit_agricole_native_lcr_parser", parser_version="1",
         detected_bank_key="credit_agricole", settlement_date=date(2026, 12, 1),
-        effect_count=0, total_amount=Decimal("15"), entries=entries, effects=[], is_empty=vide,
+        effect_count=0, total_amount=Decimal(15), entries=entries, effects=[], is_empty=vide,
     )
 
 

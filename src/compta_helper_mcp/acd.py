@@ -17,7 +17,7 @@ FORMAT_DATE = "%d/%m/%Y"
 
 # Une tabulation ou un saut de ligne dans un libellé ferait une colonne ou une
 # écriture de plus.
-_CONTROLE = {code: " " for code in (*range(0x00, 0x20), 0x7F)}
+_CONTROLE = {code: " " for code in (*range(0x20), 0x7F)}
 
 
 def lignes_acd(pieces: Iterable[Piece], premiere_piece: int = 1) -> list[list[str]]:

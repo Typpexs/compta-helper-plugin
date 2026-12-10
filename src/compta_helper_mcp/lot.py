@@ -100,13 +100,13 @@ class Atelier:
     def _un_fichier(pdf: Path, type_demande: TypeDemande, comptes: Comptes) -> ResultatFichier:
         try:
             inspection = inspecter(pdf, type_demande)
-        except Exception as erreur:  # PDF corrompu, protégé, illisible
+        except Exception as erreur:  # noqa: BLE001 — PDF corrompu, protégé, illisible
             return a_lire(pdf, None, f"PDF illisible par pdfplumber : {erreur}")
         try:
             if inspection.type_document == "lcr":
                 return traiter_lcr(pdf, inspection, comptes)
             return traiter_releve(pdf, inspection, comptes)
-        except Exception as erreur:
+        except Exception as erreur:  # noqa: BLE001 — un fichier ne fait pas tomber le lot
             return a_lire(pdf, inspection, f"Erreur inattendue du parser : {erreur}")
 
     def _lot_ouvert(self) -> Lot:
