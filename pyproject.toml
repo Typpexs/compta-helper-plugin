@@ -1,0 +1,42 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "compta-helper-mcp"
+version = "0.1.0"
+description = "Extension Claude : relevés bancaires et LCR en PDF vers écritures ACD"
+requires-python = ">=3.12"
+dependencies = [
+  "mcp>=2.3,<3",
+  "pandas>=2.2,<3",
+  "pdfplumber>=0.11,<1",
+  "pydantic>=2.8,<3",
+  "pypdfium2>=4,<5",
+]
+
+[project.scripts]
+compta-helper-mcp = "compta_helper_mcp.cli:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3,<10",
+  "ruff>=0.8,<1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/compta_helper_mcp"]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers -p no:cacheprovider"
+testpaths = ["tests"]
+markers = [
+  "local_pdf: utilise des PDF clients présents seulement en local",
+  "backend: compare au code du backend compta-helper présent en local",
+  "windows: nécessite Windows",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["src/compta_helper_mcp/backend", "tests/backend_ports"]
