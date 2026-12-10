@@ -28,15 +28,17 @@ TypeDocument = Literal["releve", "lcr"]
 TypeDemande = Literal["releve", "lcr", "auto"]
 
 # Le nom de la banque figure aussi sur ses relevés : seul un mot propre aux LCR
-# ou aux relevés carte fait d'un PDF une LCR.
+# fait d'un PDF une LCR. Les mots des relevés carte (« debit differe »,
+# « releve carte », « tireur ») apparaissent aussi dans les libellés d'un relevé
+# de compte : ils ne comptent que si le PDF n'a pas l'allure d'un relevé de compte.
 SIGNATURES_LCR = (
     "date de reglement",
     "lettre de change",
     "lettres de change",
-    "tireur",
-    "releve carte",
-    "debit differe",
+    "nom du tireur",
 )
+SIGNATURES_CARTE = ("releve carte", "debit differe", "tireur")
+SIGNATURES_RELEVE = ("ancien solde", "nouveau solde", "solde crediteur", "solde debiteur", "solde au")
 
 
 @dataclass(slots=True)
@@ -55,7 +57,11 @@ def normaliser(texte: str) -> str:
 
 
 def type_auto(texte_normalise: str) -> TypeDocument:
-    return "lcr" if any(s in texte_normalise for s in SIGNATURES_LCR) else "releve"
+    if any(s in texte_normalise for s in SIGNATURES_LCR):
+        return "lcr"
+    if any(s in texte_normalise for s in SIGNATURES_RELEVE):
+        return "releve"
+    return "lcr" if any(s in texte_normalise for s in SIGNATURES_CARTE) else "releve"
 
 
 def inspecter(chemin: Path, type_demande: TypeDemande) -> Inspection:

@@ -7,10 +7,12 @@ finalisation, avec tout le lot.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import Literal
 
 from compta_helper_mcp.acd import lignes_acd, serialiser
 from compta_helper_mcp.comptes import Comptes
@@ -20,6 +22,14 @@ from compta_helper_mcp.natif import ResultatFichier, a_lire, traiter_lcr, traite
 from compta_helper_mcp.presse_papier import copier
 
 INCLUS = ("ok", "force", "vide")
+
+
+def _meme_fichier(a: Path, b: Path) -> bool:
+    """Même fichier, aux majuscules près (Windows) et au chemin relatif près."""
+    try:
+        return os.path.normcase(a.resolve()) == os.path.normcase(b.resolve())
+    except OSError:
+        return os.path.normcase(str(a)) == os.path.normcase(str(b))
 
 
 def lister_pdf(chemin: Path) -> list[Path]:
@@ -44,13 +54,27 @@ class Lot:
         return [r.chemin for r in self.resultats if r.statut == "a_lire"]
 
     def remplacer(self, resultat: ResultatFichier) -> None:
+        index = self._index(resultat.chemin)
+        if index is None:
+            self.resultats.append(resultat)  # PDF glissé dans le chat, inconnu du lot
+            return
+        existant = self.resultats[index]
+        resultat.chemin = existant.chemin
+        resultat.banque = resultat.banque or existant.banque
+        self.resultats[index] = resultat
+
+    def _index(self, chemin: Path) -> int | None:
         for index, existant in enumerate(self.resultats):
-            if existant.chemin == resultat.chemin or existant.chemin.name == str(resultat.chemin):
-                resultat.chemin = existant.chemin
-                resultat.banque = resultat.banque or existant.banque
-                self.resultats[index] = resultat
-                return
-        self.resultats.append(resultat)  # PDF glissé dans le chat, inconnu du lot
+            if _meme_fichier(existant.chemin, chemin):
+                return index
+        if chemin.parent != Path("."):
+            return None
+        par_nom = [i for i, r in enumerate(self.resultats) if r.chemin.name == chemin.name]
+        if len(par_nom) > 1:
+            raise ValueError(
+                f"Le lot contient plusieurs fichiers nommés {chemin.name} : donner le chemin complet."
+            )
+        return par_nom[0] if par_nom else None
 
     def pieces_incluses(self) -> list[Piece]:
         return [p for r in self.resultats if r.statut in INCLUS for p in r.pieces]
@@ -88,12 +112,32 @@ class Atelier:
         self.dernier_texte: str | None = None
         self.dernier_fichier: Path | None = None
 
-    def traiter(self, chemins: list[Path], type_demande: TypeDemande, comptes: Comptes) -> dict:
-        pdfs = [pdf for chemin in chemins for pdf in lister_pdf(chemin)]
-        if not pdfs:
+    def traiter(
+        self,
+        chemins: list[Path],
+        type_demande: TypeDemande,
+        comptes: Comptes,
+        lot_ouvert: Literal["refuser", "ajouter", "remplacer"] = "refuser",
+    ) -> dict:
+        """Ouvre un lot. Sans chemin : lot vide, pour des PDF glissés dans le chat."""
+        if self.lot is not None and lot_ouvert == "refuser":
+            raise ValueError(
+                "Un lot est déjà ouvert (" + ", ".join(r.chemin.name for r in self.lot.resultats)
+                + "). Demander à l'utilisateur s'il faut ajouter ces fichiers au lot "
+                "(lot_ouvert: ajouter) ou abandonner le lot en cours (lot_ouvert: remplacer)."
+            )
+        deja = self.lot.resultats if self.lot is not None and lot_ouvert == "ajouter" else []
+        pdfs: list[Path] = []
+        for pdf in (p for chemin in chemins for p in lister_pdf(chemin)):
+            if not any(_meme_fichier(pdf, autre) for autre in [*pdfs, *(r.chemin for r in deja)]):
+                pdfs.append(pdf)
+        if chemins and not pdfs and not deja:
             raise ValueError("Aucun PDF trouvé dans " + ", ".join(str(c) for c in chemins))
-        remplace = self.lot is not None
-        self.lot = Lot(comptes, [self._un_fichier(pdf, type_demande, comptes) for pdf in pdfs])
+        remplace = self.lot is not None and lot_ouvert == "remplacer"
+        if deja:
+            comptes = self.lot.comptes  # un lot = un seul jeu de comptes
+        nouveaux = [self._un_fichier(pdf, type_demande, comptes) for pdf in pdfs]
+        self.lot = Lot(comptes, [*deja, *nouveaux])
         return {"lot_precedent_remplace": remplace, **self.lot.resume()}
 
     @staticmethod
@@ -131,6 +175,14 @@ class Atelier:
             if resultat.statut == "a_lire":
                 resultat.statut = "exclu"
         pieces = lot.pieces_incluses()
+        if not pieces:
+            self.lot = None
+            return {
+                **lot.resume(), "lignes": 0, "pieces": 0, "total_debit": "0.00",
+                "total_credit": "0.00", "fichier_acd": None, "presse_papier": "rien à copier",
+                "exclus": [r.chemin.name for r in lot.resultats if r.statut == "exclu"],
+                "forces": [],
+            }
         texte = serialiser(lignes_acd(pieces))
         dossier = self._dossier(dossier_sortie, lot)
         dossier.mkdir(parents=True, exist_ok=True)

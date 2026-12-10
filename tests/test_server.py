@@ -94,3 +94,13 @@ async def test_lcr_lue_avec_ecart_exclue(tmp_path, copies):
         {"date_reglement": "01/12/2026", "total": "20,00",
          "effets": [{"tireur": "A", "montant": "10,00"}]}]})
     assert not failed and data["fichiers"][0]["statut"] == "exclu"
+
+
+async def test_traiter_refuse_si_lot_ouvert_puis_ajoute(tmp_path, copies):
+    a, b = _scan(tmp_path / "a.pdf"), _scan(tmp_path / "b.pdf")
+    server = build(Atelier())
+    await call(server, "traiter", chemins=[str(a)])
+    failed, text = await call(server, "traiter", chemins=[str(b)])
+    assert failed and "déjà ouvert" in text[0].text
+    failed, data = await call(server, "traiter", chemins=[str(b)], lot_ouvert="ajouter")
+    assert not failed and len(data["fichiers"]) == 2

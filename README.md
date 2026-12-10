@@ -37,7 +37,8 @@ Claude confirme les comptes, traite le dossier, lit les scans, puis annonce que 
 le presse-papier. « Recopie les écritures » le remet dans le presse-papier.
 
 Un PDF glissé dans la conversation n'est pas accessible à l'extension (Claude n'en reçoit pas le
-chemin) : donner plutôt le chemin du fichier ou du dossier.
+chemin) : Claude le lit lui-même et transmet ce qu'il lit, sans les contrôles des parsers. Pour
+profiter des parsers, donner plutôt le chemin du fichier ou du dossier.
 
 ## Développer
 

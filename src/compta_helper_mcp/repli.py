@@ -36,8 +36,12 @@ class ReleveLu(BaseModel):
     operations: list[OperationLue]
     total_debit: str | None = Field(None, description="Total des débits imprimé.")
     total_credit: str | None = Field(None, description="Total des crédits imprimé.")
-    solde_debut: str | None = Field(None, description="Ancien solde imprimé (créditeur positif).")
-    solde_fin: str | None = Field(None, description="Nouveau solde imprimé (créditeur positif).")
+    solde_debut: str | None = Field(
+        None, description="Ancien solde imprimé : positif s'il est créditeur, précédé de - s'il est débiteur."
+    )
+    solde_fin: str | None = Field(
+        None, description="Nouveau solde imprimé : positif s'il est créditeur, précédé de - s'il est débiteur."
+    )
 
 
 class EffetLu(BaseModel):
@@ -72,9 +76,22 @@ def montant(texte: str) -> Decimal:
         else:
             raise ValueError(f"Montant « {texte} » illisible.")
     try:
-        return Decimal(brut.replace(",", ".")).quantize(CENTIME)
+        valeur = Decimal(brut.replace(",", "."))
     except InvalidOperation:
         raise ValueError(f"Montant « {texte} » illisible.") from None
+    if valeur.as_tuple().exponent < -2:
+        raise ValueError(
+            f"Montant « {texte} » illisible : 2 décimales au plus (recopier le montant imprimé)."
+        )
+    return valeur.quantize(CENTIME)
+
+
+def solde(texte: str) -> Decimal:
+    """Un solde peut être débiteur : signe - accepté, contrairement aux montants."""
+    brut = str(texte or "").strip()
+    if brut.startswith("-"):
+        return -montant(brut[1:])
+    return montant(brut.removeprefix("+"))
 
 
 def date_lue(texte: str) -> date:
@@ -116,7 +133,8 @@ def pieces_releve(lu: ReleveLu, comptes: Comptes, chemin: Path, forcer: bool) ->
         total_credit += credit
 
     imprime_debit, imprime_credit = _facultatif(lu.total_debit), _facultatif(lu.total_credit)
-    debut, fin = _facultatif(lu.solde_debut), _facultatif(lu.solde_fin)
+    debut = solde(lu.solde_debut) if lu.solde_debut not in (None, "") else None
+    fin = solde(lu.solde_fin) if lu.solde_fin not in (None, "") else None
     if imprime_debit is not None and imprime_credit is not None:
         ecarts = []
         if total_debit != imprime_debit:
@@ -150,13 +168,15 @@ def pieces_lcr(lu: LcrLue, comptes: Comptes, chemin: Path, forcer: bool) -> Resu
             piece.append(Ligne(jour, comptes.attente, libelle, valeur, Decimal(0)))
             somme += valeur
         total = _facultatif(remise.total)
+        # Lu par Claude, au centime près : pas de tolérance (elle ne sert qu'aux
+        # arrondis des parsers natifs). Le pivot est toujours la somme des effets,
+        # pour que la pièce reste équilibrée, même forcée.
         if total is None:
             problemes.append(f"remise {numero} sans total imprimé")
-            total = somme
-        elif abs(somme - total) > CENTIME:
+        elif somme != total:
             problemes.append(f"remise {numero} : effets {somme:.2f} pour un total de {total:.2f}")
         piece.append(
-            Ligne(jour, comptes.pivot, f"LCR TOTAL {jour:%d/%m/%Y}", Decimal(0), total)
+            Ligne(jour, comptes.pivot, f"LCR TOTAL {jour:%d/%m/%Y}", Decimal(0), somme)
         )
         pieces.append(piece)
     ok = not problemes

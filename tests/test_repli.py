@@ -103,7 +103,7 @@ def test_lcr_lue_ecart_et_total_absent():
     ecart = LcrLue(remises=[RemiseLue(date_reglement="01/12/2026", total="10,02", effets=effets)])
     assert pieces_lcr(ecart, Comptes(), PDF, False).statut == "exclu"
     tolere = LcrLue(remises=[RemiseLue(date_reglement="01/12/2026", total="10,01", effets=effets)])
-    assert pieces_lcr(tolere, Comptes(), PDF, False).statut == "ok"
+    assert pieces_lcr(tolere, Comptes(), PDF, False).statut == "exclu"
     sans = LcrLue(remises=[RemiseLue(date_reglement="01/12/2026", total=None, effets=effets)])
     assert pieces_lcr(sans, Comptes(), PDF, False).statut == "exclu"
     force = pieces_lcr(sans, Comptes(), PDF, True)

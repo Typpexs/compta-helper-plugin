@@ -140,4 +140,5 @@ def test_ordre_appels(tmp_path, copies):
     assert Atelier().recopier(Path(r["fichier_acd"]))["lignes"] == 2 and len(copies) == 1
     atelier.lot = Lot(Comptes(), [])
     _pdf_vide(tmp_path / "n.pdf")
-    assert atelier.traiter([tmp_path / "n.pdf"], "auto", Comptes())["lot_precedent_remplace"] is True
+    r = atelier.traiter([tmp_path / "n.pdf"], "auto", Comptes(), lot_ouvert="remplacer")
+    assert r["lot_precedent_remplace"] is True
