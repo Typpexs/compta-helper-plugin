@@ -22,10 +22,12 @@ La numérotation des pièces est continue sur tout le lot.
 
 ## Installer
 
-1. Avoir [uv](https://docs.astral.sh/uv/) installé.
-2. Dans Claude Desktop : **Paramètres → Extensions → Avancé → Installer l'extension…**,
+1. Dans Claude Desktop : **Paramètres → Extensions → Avancé → Installer l'extension…**,
    choisir `dist/compta-helper-0.1.0.mcpb`.
-3. Régler si besoin les comptes par défaut et le dossier du fichier ACD.
+2. Régler si besoin les comptes par défaut et le dossier du fichier ACD.
+
+L'application installe elle-même Python et les dépendances : rien à installer à la main, pas de
+terminal. Au premier lancement, la préparation peut prendre une minute et demande internet.
 
 ## Utiliser
 
