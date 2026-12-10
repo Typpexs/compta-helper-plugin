@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 BACKEND_SRC = Path("C:/Users/MARTIN/Work/backend-compta-helper/src")
-PDF_DIRS = "Z:/CLIENTS/<client>/BANQUE/LCR"
+PDF_DIRS = ""  # COMPTA_PDF_DIRS="dossier1;dossier2" pour tester sur de vrais PDF
 
 
 @pytest.fixture(scope="session")
