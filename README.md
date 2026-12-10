@@ -22,9 +22,11 @@ La numérotation des pièces est continue sur tout le lot.
 
 ## Installer
 
-1. Dans Claude Desktop : **Paramètres → Extensions → Avancé → Installer l'extension…**,
-   choisir `dist/compta-helper-0.1.0.mcpb`.
-2. Régler si besoin les comptes par défaut et le dossier du fichier ACD.
+1. Télécharger `compta-helper-X.Y.Z.mcpb` depuis la
+   [dernière release](https://github.com/Typpexs/compta-helper-plugin/releases/latest).
+2. Dans Claude : Réglages, Application de bureau, « Gérer » à côté d'Extensions, Paramètres
+   avancés, Extension Developer, « Install Extension… », puis choisir le fichier.
+3. Régler si besoin les comptes par défaut et le dossier du fichier ACD.
 
 L'application installe elle-même Python et les dépendances : rien à installer à la main, pas de
 terminal. Au premier lancement, la préparation peut prendre une minute et demande internet.
@@ -57,3 +59,5 @@ uv run pytest
   `COMPTA_BACKEND_SRC`. Aucun PDF n'est versionné.
 - Le test du presse-papier (Windows) remplace son contenu.
 - Paquet : `uv run python build_mcpb.py` → `dist/compta-helper-<version>.mcpb`.
+- Release : pousser un tag `vX.Y.Z` égal à la version de `pyproject.toml` ; l'action GitHub
+  construit le `.mcpb` et publie la release.
