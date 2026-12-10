@@ -126,3 +126,18 @@ def test_rien_a_copier(copies, tmp_path):
     atelier.lot = Lot(Comptes(), [_res(tmp_path / "e.pdf", "exclu", piece)])
     r = atelier.finaliser(tmp_path, False)
     assert r["presse_papier"] == "rien à copier" and copies == [] and r["fichier_acd"] is None
+
+
+def test_dedoublonnage_lineaire(tmp_path, monkeypatch):
+    for i in range(40):
+        (tmp_path / f"f{i:02}.pdf").write_bytes(b"pas un pdf")
+    appels = {"n": 0}
+    vrai_resolve = Path.resolve
+
+    def compte(self, *args, **kwargs):
+        appels["n"] += 1
+        return vrai_resolve(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "resolve", compte)
+    r = Atelier().traiter([tmp_path], "lcr", Comptes())
+    assert len(r["fichiers"]) == 40 and appels["n"] <= 100

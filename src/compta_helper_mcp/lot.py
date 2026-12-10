@@ -24,12 +24,16 @@ from compta_helper_mcp.presse_papier import copier
 INCLUS = ("ok", "force", "vide")
 
 
-def _meme_fichier(a: Path, b: Path) -> bool:
-    """Même fichier, aux majuscules près (Windows) et au chemin relatif près."""
+def _cle(chemin: Path) -> str:
+    """Identité d'un fichier, aux majuscules près (Windows) et au chemin relatif près."""
     try:
-        return os.path.normcase(a.resolve()) == os.path.normcase(b.resolve())
+        return os.path.normcase(chemin.resolve())
     except OSError:
-        return os.path.normcase(str(a)) == os.path.normcase(str(b))
+        return os.path.normcase(str(chemin))
+
+
+def _meme_fichier(a: Path, b: Path) -> bool:
+    return _cle(a) == _cle(b)
 
 
 def lister_pdf(chemin: Path) -> list[Path]:
@@ -127,9 +131,13 @@ class Atelier:
                 "(lot_ouvert: ajouter) ou abandonner le lot en cours (lot_ouvert: remplacer)."
             )
         deja = self.lot.resultats if self.lot is not None and lot_ouvert == "ajouter" else []
+        # Une clé par fichier : sur un lecteur réseau, chaque resolve() coûte un aller-retour.
+        vus = {_cle(r.chemin) for r in deja}
         pdfs: list[Path] = []
         for pdf in (p for chemin in chemins for p in lister_pdf(chemin)):
-            if not any(_meme_fichier(pdf, autre) for autre in [*pdfs, *(r.chemin for r in deja)]):
+            cle = _cle(pdf)
+            if cle not in vus:
+                vus.add(cle)
                 pdfs.append(pdf)
         if chemins and not pdfs and not deja:
             raise ValueError("Aucun PDF trouvé dans " + ", ".join(str(c) for c in chemins))
