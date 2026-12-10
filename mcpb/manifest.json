@@ -1,0 +1,78 @@
+{
+  "manifest_version": "0.4",
+  "name": "compta-helper",
+  "display_name": "Compta Helper",
+  "version": "0.1.0",
+  "description": "Relevés bancaires et LCR en PDF → écritures ACD, copiées dans le presse-papier.",
+  "long_description": "Donnez un PDF ou un dossier : l'extension lit les relevés et LCR avec les parsers de compta-helper (contrôle des totaux), Claude lit ceux qu'ils ne savent pas lire (scans), puis tout le lot est écrit dans un fichier ACD et copié dans le presse-papier pour un seul Ctrl+V dans ACD.",
+  "author": {
+    "name": "Typpexs"
+  },
+  "server": {
+    "type": "uv",
+    "entry_point": "src/main.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--frozen",
+        "--no-dev",
+        "--directory",
+        "${__dirname}",
+        "src/main.py"
+      ],
+      "env": {
+        "COMPTA_COMPTE_ATTENTE": "${user_config.compte_attente}",
+        "COMPTA_COMPTE_PIVOT": "${user_config.compte_pivot}",
+        "COMPTA_COMPTE_BANQUE": "${user_config.compte_banque}",
+        "COMPTA_DOSSIER_SORTIE": "${user_config.dossier_sortie}"
+      }
+    }
+  },
+  "tools": [
+    {"name": "comptes", "description": "Comptes d'attente, pivot et banque par défaut"},
+    {"name": "lister_pdf", "description": "PDF d'un dossier"},
+    {"name": "traiter", "description": "Ouvre un lot : relevés et LCR lus par les parsers"},
+    {"name": "lire_pages", "description": "Pages d'un PDF en images, pour les scans"},
+    {"name": "ajouter_releve_lu", "description": "Relevé lu par Claude, écritures contrôlées"},
+    {"name": "ajouter_lcr_lue", "description": "LCR lue par Claude, écritures contrôlées"},
+    {"name": "finaliser", "description": "Fichier ACD et copie du lot dans le presse-papier"},
+    {"name": "recopier", "description": "Remet le dernier lot dans le presse-papier"}
+  ],
+  "compatibility": {
+    "platforms": ["win32", "darwin"],
+    "runtimes": {
+      "python": ">=3.12"
+    }
+  },
+  "user_config": {
+    "compte_attente": {
+      "type": "string",
+      "title": "Compte d'attente",
+      "description": "Contrepartie des relevés, effets des LCR",
+      "required": false,
+      "default": "471000"
+    },
+    "compte_pivot": {
+      "type": "string",
+      "title": "Compte pivot (LCR)",
+      "description": "Ligne total de chaque remise LCR",
+      "required": false,
+      "default": "472000"
+    },
+    "compte_banque": {
+      "type": "string",
+      "title": "Compte banque",
+      "description": "Compte de banque des relevés",
+      "required": false,
+      "default": "512000"
+    },
+    "dossier_sortie": {
+      "type": "directory",
+      "title": "Dossier du fichier ACD",
+      "description": "Vide = dossier des PDF traités",
+      "required": false
+    }
+  }
+}
