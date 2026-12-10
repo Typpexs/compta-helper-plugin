@@ -13,9 +13,11 @@ from typing import Literal
 from uuid import uuid4
 
 from compta_helper_mcp.backend.services.bank_statement_parsing.models import ParsedBankStatement
+from compta_helper_mcp.backend.services.lcr_native_parsing.accounting import LcrAccountingConfig
 from compta_helper_mcp.backend.services.native_bank_statement_service import (
     NativeBankStatementService,
 )
+from compta_helper_mcp.backend.services.native_lcr_service import NativeLcrService
 from compta_helper_mcp.backend.services.statement_exports.acd_lines import (
     generic_accounting_lines_for_operation,
 )
@@ -90,3 +92,46 @@ def traiter_releve(chemin: Path, inspection: Inspection, comptes: Comptes) -> Re
     except ValueError as erreur:
         return a_lire(chemin, inspection, f"Écritures impossibles : {erreur}")
     return resultat
+
+
+def traiter_lcr(chemin: Path, inspection: Inspection, comptes: Comptes) -> ResultatFichier:
+    """Une LCR native ; banque inconnue → parser générique, comme compta-helper."""
+    if inspection.nature == "scan":
+        return a_lire(chemin, inspection, "PDF scanné : pas de texte lisible par les parsers.")
+    service = NativeLcrService(
+        accounting_config=LcrAccountingConfig(
+            pivot_account=comptes.pivot, effects_account=comptes.attente
+        )
+    )
+    try:
+        document = service.parse_pdf(
+            document_id=uuid4(), pdf_path=chemin, detected_bank_key=inspection.banque or ""
+        )
+        lignes = [Ligne(e.date, e.account, e.label, e.debit, e.credit) for e in document.entries]
+        pieces = grouper_remises(lignes, comptes.pivot)
+    except ValueError as erreur:
+        parser = inspection.banque or "générique"
+        return a_lire(chemin, inspection, f"Le parser LCR {parser} a échoué : {erreur}")
+    return ResultatFichier(
+        chemin=chemin,
+        type_document="lcr",
+        banque=inspection.banque,
+        source="parser",
+        statut="vide" if document.is_empty else "ok",
+        pieces=[] if document.is_empty else pieces,
+        controle="total de chaque remise contrôlé",
+    )
+
+
+def grouper_remises(lignes: list[Ligne], compte_pivot: str) -> list[Piece]:
+    """Une pièce par remise : ses effets, puis la ligne total au crédit du pivot."""
+    pieces: list[Piece] = []
+    courante: Piece = []
+    for ligne in lignes:
+        courante.append(ligne)
+        if ligne.compte == compte_pivot and ligne.credit > 0:
+            pieces.append(courante)
+            courante = []
+    if courante:
+        raise ValueError("des effets n'ont pas de ligne total de remise")
+    return pieces
